@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FridgeFirst – Beat Food Waste</title>
+  <style>
+    /* ─── Reset & Tokens ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --green:  #22c55e;
+      --yellow: #eab308;
+      --red:    #ef4444;
+      --bg:     #f0fdf4;
+      --card:   #ffffff;
+      --text:   #1a2e1a;
+      --muted:  #6b7280;
+      --radius: 16px;
+      --shadow: 0 4px 24px rgba(0,0,0,.08);
+      --accent: #16a34a;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ─── Top Nav ────────────────────────────────────── */
+    header {
+      width: 100%;
+      background: var(--accent);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+      position: sticky; top: 0; z-index: 100;
+    }
+    header .logo { font-size: 1.5rem; }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: -.5px; }
+    header .tagline { font-size: .75rem; opacity: .8; margin-left: auto; }
+
+    /* ─── Tab Bar ────────────────────────────────────── */
+    nav {
+      width: 100%; max-width: 480px;
+      display: flex;
+      background: #fff;
+      border-bottom: 2px solid #e5e7eb;
+      position: sticky; top: 55px; z-index: 99;
+    }
+    nav button {
+      flex: 1;
+      padding: 12px 4px 10px;
+      border: none; background: none;
+      font-size: .78rem; font-weight: 600;
+      color: var(--muted); cursor: pointer;
+      transition: color .2s, border-bottom .2s;
+      border-bottom: 3px solid transparent;
+    }
+    nav button.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* ─── Page Wrapper ───────────────────────────────── */
+    main {
+      width: 100%; max-width: 480px;
+      padding: 20px 16px 100px;
+    }
+    .page { display: none; flex-direction: column; gap: 16px; }
+    .page.active { display: flex; }
+
+    /* ─── Section Label ──────────────────────────────── */
+    .section-label {
+      font-size: .7rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: -8px;
+    }
+
+    /* ─── Add Item Form ──────────────────────────────── */
+    .add-form {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .add-form h2 { font-size: 1rem; font-weight: 700; }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .add-form input, .add-form select {
+      flex: 1; padding: 10px 12px;
+      border: 1.5px solid #d1fae5;
+      border-radius: 10px;
+      font-size: .9rem; color: var(--text);
+      outline: none;
+      background: #f9fafb;
+      transition: border-color .2s;
+    }
+    .add-form input:focus, .add-form select:focus { border-color: var(--accent); }
+    .btn-add {
+      padding: 10px 20px;
+      background: var(--accent);
+      color: #fff; border: none;
+      border-radius: 10px; font-size: .9rem;
+      font-weight: 700; cursor: pointer;
+      transition: background .2s;
+      white-space: nowrap;
+    }
+    .btn-add:hover { background: #15803d; }
+
+    /* ─── Quick Add Chips ────────────────────────────── */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: 6px 12px;
+      background: #dcfce7; color: var(--accent);
+      border-radius: 999px; font-size: .78rem; font-weight: 600;
+      cursor: pointer; border: 1.5px solid #bbf7d0;
+      transition: background .15s;
+    }
+    .chip:hover { background: #bbf7d0; }
+
+    /* ─── Fridge List ────────────────────────────────── */
+    .fridge-list { display: flex; flex-direction: column; gap: 10px; }
+    .food-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,.06);
+      border-left: 5px solid #e5e7eb;
+      transition: transform .15s;
+      animation: slideIn .25s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .food-card.fresh  { border-left-color: var(--green); }
+    .food-card.soon   { border-left-color: var(--yellow); }
+    .food-card.urgent { border-left-color: var(--red); }
+    .food-card .emoji { font-size: 1.8rem; }
+    .food-card .info { flex: 1; }
+    .food-card .name  { font-weight: 700; font-size: .95rem; }
+    .food-card .sub   { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px;
+      font-size: .72rem; font-weight: 700;
+    }
+    .badge.fresh  { background: #dcfce7; color: #15803d; }
+    .badge.soon   { background: #fef9c3; color: #a16207; }
+    .badge.urgent { background: #fee2e2; color: #b91c1c; }
+    .btn-remove {
+      background: none; border: none; cursor: pointer;
+      font-size: 1.2rem; color: #d1d5db;
+      transition: color .15s;
+    }
+    .btn-remove:hover { color: var(--red); }
+
+    /* ─── Empty State ────────────────────────────────── */
+    .empty {
+      text-align: center; padding: 40px 20px;
+      color: var(--muted); font-size: .9rem;
+    }
+    .empty .big { font-size: 2.5rem; margin-bottom: 8px; }
+
+    /* ─── Summary Stats ──────────────────────────────── */
+    .stats {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 14px; padding: 14px 10px;
+      text-align: center; box-shadow: var(--shadow);
+    }
+    .stat-card .num { font-size: 1.6rem; font-weight: 800; }
+    .stat-card .lbl { font-size: .68rem; color: var(--muted); margin-top: 2px; }
+    .stat-card.g .num { color: var(--green); }
+    .stat-card.y .num { color: var(--yellow); }
+    .stat-card.r .num { color: var(--red); }
+
+    /* ─── Recipes Page ───────────────────────────────── */
+    .recipe-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .recipe-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 6px; }
+    .recipe-card .meta {
+      font-size: .75rem; color: var(--muted);
+      margin-bottom: 10px; display: flex; gap: 12px;
+    }
+    .recipe-card .uses {
+      font-size: .78rem; font-weight: 600;
+      color: var(--accent); margin-bottom: 10px;
+    }
+    .steps-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .steps-list li {
+      display: flex; gap: 10px; font-size: .85rem;
+    }
+    .step-num {
+      background: var(--accent); color: #fff;
+      border-radius: 50%; width: 22px; height: 22px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .7rem; font-weight: 700; flex-shrink: 0;
+    }
+    .btn-cook {
+      margin-top: 14px; width: 100%;
+      padding: 12px; border: none;
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+      color: #fff; border-radius: 12px;
+      font-size: .95rem; font-weight: 700;
+      cursor: pointer; transition: opacity .2s;
+    }
+    .btn-cook:hover { opacity: .9; }
+    .no-recipe {
+      text-align: center; padding: 30px 20px;
+      color: var(--muted);
+    }
+    .no-recipe .big { font-size: 2rem; margin-bottom: 8px; }
+
+    /* ─── Reminder Page ──────────────────────────────── */
+    .reminder-box {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px; box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .reminder-box h2 { font-size: 1rem; font-weight: 700; }
+    .reminder-box label { font-size: .85rem; font-weight: 600; }
+    .reminder-box input[type="time"],
+    .reminder-box select {
+      width: 100%; padding: 10px 12px;
+      border: 1.5px solid #d1fae5; border-radius: 10px;
+      font-size: .9rem; background: #f9fafb;
+      outline: none;
+    }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 0; border-top: 1px solid #f3f4f6;
+    }
+    .toggle-row .lbl { font-size: .85rem; font-weight: 600; }
+    .toggle-row .sub { font-size: .72rem; color: var(--muted); }
+    /* Toggle switch */
+    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch input { display: none; }
+    .slider {
+      position: absolute; inset: 0; background: #d1d5db;
+      border-radius: 999px; cursor: pointer; transition: background .2s;
+    }
+    .slider::after {
+      content: ''; position: absolute;
+      width: 18px; height: 18px; border-radius: 50%;
+      background: #fff; top: 3px; left: 3px;
+      transition: transform .2s; box-shadow: 0 1px 4px rgba(0,0,0,.2);
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::after { transform: translateX(20px); }
+    .btn-save {
+      padding: 12px; border: none; border-radius: 12px;
+      background: var(--accent); color: #fff;
+      font-size: .95rem; font-weight: 700; cursor: pointer;
+      transition: background .2s;
+    }
+    .btn-save:hover { background: #15803d; }
+    .alert-box {
+      border-radius: 12px; padding: 14px 16px;
+      font-size: .85rem; font-weight: 600;
+      display: none;
+    }
+    .alert-box.show { display: block; }
+    .alert-box.success { background: #dcfce7; color: #15803d; }
+
+    /* ─── Toast ──────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: #1a2e1a; color: #fff;
+      padding: 12px 20px; border-radius: 999px;
+      font-size: .85rem; font-weight: 600;
+      opacity: 0; transition: transform .3s, opacity .3s;
+      pointer-events: none; z-index: 999;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* ─── Cooked Celebration Modal ───────────────────── */
+    #modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.5); z-index: 200;
+      align-items: center; justify-content: center;
+    }
+    #modal-overlay.show { display: flex; }
+    #modal {
+      background: #fff; border-radius: 20px;
+      padding: 32px 24px; text-align: center;
+      max-width: 320px; width: 90%; animation: popIn .3s ease;
+    }
+    @keyframes popIn {
+      from { transform: scale(.85); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+    #modal .celebrate { font-size: 3rem; margin-bottom: 10px; }
+    #modal h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+    #modal p { font-size: .85rem; color: var(--muted); margin-bottom: 20px; }
+    #modal-close {
+      padding: 10px 28px; background: var(--accent);
+      color: #fff; border: none; border-radius: 10px;
+      font-weight: 700; cursor: pointer; font-size: .9rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">🥬</span>
+  <h1>FridgeFirst</h1>
+  <span class="tagline">Design Thinking Prototype</span>
+</header>
+
+<nav>
+  <button class="active" onclick="showPage('capture',this)">➕ Add</button>
+  <button onclick="showPage('shelf',this)">📦 Shelf</button>
+  <button onclick="showPage('recipes',this)">🍳 Cook Now</button>
+  <button onclick="showPage('reminder',this)">🔔 Remind</button>
+</nav>
+
+<main>
+
+  <!-- ══ PAGE 1: CAPTURE ══ -->
+  <section id="page-capture" class="page active">
+
+    <div class="add-form">
+      <h2>🛒 What's in your fridge?</h2>
+      <div class="row">
+        <input type="text" id="item-name" placeholder="e.g. Spinach, Milk, Paneer…" />
+      </div>
+      <div class="row">
+        <select id="item-days">
+          <option value="1">Expires in 1 day 🔴</option>
+          <option value="2">Expires in 2 days 🟡</option>
+          <option value="3" selected>Expires in 3 days 🟡</option>
+          <option value="5">Expires in 5 days 🟢</option>
+          <option value="7">Expires in 7 days 🟢</option>
+          <option value="10">Expires in 10 days 🟢</option>
+        </select>
+        <select id="item-emoji">
+          <option value="🥬">🥬 Greens</option>
+          <option value="🥛">🥛 Dairy</option>
+          <option value="🍅">🍅 Veggies</option>
+          <option value="🫙">🫙 Paneer/Tofu</option>
+          <option value="🥚">🥚 Eggs</option>
+          <option value="🍎">🍎 Fruit</option>
+          <option value="🍞">🍞 Bread</option>
+          <option value="🧄">🧄 Herbs</option>
+          <option value="🐟">🐟 Fish/Meat</option>
+          <option value="🫐">🫐 Berries</option>
+        </select>
+      </div>
+      <button class="btn-add" onclick="addItem()">+ Add Item</button>
+    </div>
+
+    <p class="section-label">⚡ Quick Add</p>
+    <div class="chips" id="quick-chips">
+      <span class="chip" onclick="quickAdd('Spinach','🥬',1)">🥬 Spinach 1d</span>
+      <span class="chip" onclick="quickAdd('Milk','🥛',2)">🥛 Milk 2d</span>
+      <span class="chip" onclick="quickAdd('Tomatoes','🍅',3)">🍅 Tomato 3d</span>
+      <span class="chip" onclick="quickAdd('Paneer','🫙',2)">🫙 Paneer 2d</span>
+      <span class="chip" onclick="quickAdd('Eggs','🥚',5)">🥚 Eggs 5d</span>
+      <span class="chip" onclick="quickAdd('Yogurt','🥛',1)">🥛 Yogurt 1d</span>
+      <span class="chip" onclick="quickAdd('Coriander','🧄',1)">🧄 Coriander 1d</span>
+      <span class="chip" onclick="quickAdd('Strawberries','🫐',2)">🫐 Strawberries 2d</span>
+    </div>
+
+    <div class="stats" id="stats-bar">
+      <div class="stat-card g"><div class="num" id="stat-g">0</div><div class="lbl">Fresh 🟢</div></div>
+      <div class="stat-card y"><div class="num" id="stat-y">0</div><div class="lbl">Use Soon 🟡</div></div>
+      <div class="stat-card r"><div class="num" id="stat-r">0</div><div class="lbl">Use Today 🔴</div></div>
+    </div>
+
+  </section>
+
+  <!-- ══ PAGE 2: SHELF ══ -->
+  <section id="page-shelf" class="page">
+    <div class="stats">
+      <div class="stat-card g"><div class="num" id="shelf-stat-g">0</div><div class="lbl">Fresh 🟢</div></div>
+      <div class="stat-card y"><div class="num" id="shelf-stat-y">0</div><div class="lbl">Use Soon 🟡</div></div>
+      <div class="stat-card r"><div class="num" id="shelf-stat-r">0</div><div class="lbl">Use Today 🔴</div></div>
+    </div>
+    <p class="section-label">Your Fridge Contents</p>
+    <div class="fridge-list" id="fridge-list">
+      <div class="empty"><div class="big">🧺</div>Your fridge is empty!<br>Add items on the ➕ Add tab.</div>
+    </div>
+  </section>
+
+  <!-- ══ PAGE 3: RECIPES ══ -->
+  <section id="page-recipes" class="page">
+    <p class="section-label">Cook with what's expiring soonest</p>
+    <div id="recipe-container"></div>
+  </section>
+
+  <!-- ══ PAGE 4: REMINDER ══ -->
+  <section id="page-reminder" class="page">
+    <div class="reminder-box">
+      <h2>🔔 Evening Fridge Nudge</h2>
+      <label>Reminder Time</label>
+      <input type="time" id="reminder-time" value="18:30" />
+      <label>Notify Me About</label>
+      <select>
+        <option>Items expiring today 🔴</option>
+        <option>Items expiring in 1–2 days 🟡</option>
+        <option>All expiring items</option>
+      </select>
+      <div class="toggle-row">
+        <div>
+          <div class="lbl">Daily Reminder</div>
+          <div class="sub">Get a nudge every evening</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="daily-toggle" checked /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="lbl">Waste Report (Weekly)</div>
+          <div class="sub">Every Sunday: items wasted vs. cooked</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="weekly-toggle" /><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div>
+          <div class="lbl">Recipe Suggestions</div>
+          <div class="sub">Include a recipe in the notification</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="recipe-toggle" checked /><span class="slider"></span></label>
+      </div>
+      <button class="btn-save" onclick="saveReminder()">💾 Save Reminder Settings</button>
+      <div id="reminder-alert" class="alert-box"></div>
+    </div>
+
+    <!-- Preview Card -->
+    <div class="reminder-box" style="border:2px dashed #bbf7d0; box-shadow:none;">
+      <h2>📱 Preview Notification</h2>
+      <div id="notif-preview" style="background:#f0fdf4; border-radius:12px; padding:14px; font-size:.85rem; line-height:1.6;">
+        Loading preview…
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Celebration Modal -->
+<div id="modal-overlay">
+  <div id="modal">
+    <div class="celebrate">🎉</div>
+    <h3>Amazing! You cooked it!</h3>
+    <p>You just saved food from going to waste.<br>That's one small win for your wallet, one giant step for the planet 🌍</p>
+    <button id="modal-close" onclick="closeModal()">Awesome!</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  State
+// ═══════════════════════════════════════════
+let fridge = JSON.parse(localStorage.getItem('fridge') || '[]');
+
+function save() { localStorage.setItem('fridge', JSON.stringify(fridge)); }
+
+// ═══════════════════════════════════════════
+//  Helpers
+// ═══════════════════════════════════════════
+function getStatus(days) {
+  if (days <= 1) return 'urgent';
+  if (days <= 3) return 'soon';
+  return 'fresh';
+}
+
+function getBadge(days) {
+  if (days <= 1) return { cls: 'urgent', txt: `${days}d left 🔴` };
+  if (days <= 3) return { cls: 'soon',   txt: `${days}d left 🟡` };
+  return               { cls: 'fresh',  txt: `${days}d left 🟢` };
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function updateStats() {
+  const g = fridge.filter(i => i.days > 3).length;
+  const y = fridge.filter(i => i.days > 1 && i.days <= 3).length;
+  const r = fridge.filter(i => i.days <= 1).length;
+  ['g','y','r'].forEach(k => {
+    document.getElementById(`stat-${k}`).textContent = { g, y, r }[k];
+    document.getElementById(`shelf-stat-${k}`).textContent = { g, y, r }[k];
+  });
+}
+
+// ═══════════════════════════════════════════
+//  Navigation
+// ═══════════════════════════════════════════
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(`page-${id}`).classList.add('active');
+  btn.classList.add('active');
+
+  if (id === 'shelf') renderShelf();
+  if (id === 'recipes') renderRecipes();
+  if (id === 'reminder') renderNotifPreview();
+}
+
+// ═══════════════════════════════════════════
+//  Add Item
+// ═══════════════════════════════════════════
+function addItem() {
+  const name = document.getElementById('item-name').value.trim();
+  const days = parseInt(document.getElementById('item-days').value);
+  const emoji = document.getElementById('item-emoji').value;
+  if (!name) { showToast('⚠️ Please type an item name!'); return; }
+  fridge.push({ id: Date.now(), name, days, emoji });
+  save(); updateStats();
+  document.getElementById('item-name').value = '';
+  showToast(`✅ ${emoji} ${name} added to your fridge!`);
+}
+
+function quickAdd(name, emoji, days) {
+  fridge.push({ id: Date.now(), name, days, emoji });
+  save(); updateStats();
+  showToast(`✅ ${emoji} ${name} added!`);
+}
+
+// ═══════════════════════════════════════════
+//  Shelf
+// ═══════════════════════════════════════════
+function renderShelf() {
+  const list = document.getElementById('fridge-list');
+  if (!fridge.length) {
+    list.innerHTML = '<div class="empty"><div class="big">🧺</div>Your fridge is empty!<br>Add items on the ➕ Add tab.</div>';
+    return;
+  }
+  const sorted = [...fridge].sort((a,b) => a.days - b.days);
+  list.innerHTML = sorted.map(item => {
+    const s = getStatus(item.days);
+    const b = getBadge(item.days);
+    return `
+      <div class="food-card ${s}">
+        <span class="emoji">${item.emoji}</span>
+        <div class="info">
+          <div class="name">${item.name}</div>
+          <div class="sub">Added to fridge</div>
+        </div>
+        <span class="badge ${b.cls}">${b.txt}</span>
+        <button class="btn-remove" onclick="removeItem(${item.id})" title="Remove">✕</button>
+      </div>`;
+  }).join('');
+  updateStats();
+}
+
+function removeItem(id) {
+  fridge = fridge.filter(i => i.id !== id);
+  save(); renderShelf(); updateStats();
+  showToast('🗑️ Item removed from fridge.');
+}
+
+// ═══════════════════════════════════════════
+//  Recipes
+// ═══════════════════════════════════════════
+const RECIPES = [
+  {
+    name: '🥬 Spinach & Paneer Wrap',
+    time: '10 min', serves: 1,
+    keys: ['spinach','paneer','coriander'],
+    steps: [
+      'Warm a roti/tortilla in a dry pan for 1 min.',
+      'Sauté spinach with a pinch of salt and garlic for 2 mins.',
+      'Crumble paneer over the spinach and toss.',
+      'Roll it all up. Serve with chutney!'
+    ]
+  },
+  {
+    name: '🍅 Tomato Egg Scramble',
+    time: '8 min', serves: 1,
+    keys: ['tomato','eggs','coriander'],
+    steps: [
+      'Chop tomatoes. Crack 2 eggs into a bowl and whisk.',
+      'Heat oil, sauté tomatoes for 2 mins.',
+      'Pour in eggs and stir continuously until just cooked.',
+      'Top with coriander. Eat with toast!'
+    ]
+  },
+  {
+    name: '🥛 Yogurt Fruit Bowl',
+    time: '3 min', serves: 1,
+    keys: ['yogurt','strawberries','milk'],
+    steps: [
+      'Spoon yogurt into a bowl.',
+      'Slice strawberries and arrange on top.',
+      'Drizzle honey (optional). Done!'
+    ]
+  },
+  {
+    name: '🥚 Quick Egg Fried Rice',
+    time: '15 min', serves: 2,
+    keys: ['eggs','coriander'],
+    steps: [
+      'Use leftover rice (or microwave 1 cup for 2 mins).',
+      'Scramble 2 eggs in a hot wok. Push to side.',
+      'Add rice, soy sauce, salt, pepper. Stir-fry 3 mins.',
+      'Mix eggs in. Top with fresh coriander!'
+    ]
+  },
+  {
+    name: '🫙 Paneer Bhurji Toast',
+    time: '10 min', serves: 1,
+    keys: ['paneer','tomato','coriander'],
+    steps: [
+      'Crumble paneer finely.',
+      'Sauté onion + tomato for 3 mins. Add crumbled paneer.',
+      'Season with cumin, salt, chilli powder.',
+      'Pile onto toasted bread. Garnish with coriander.'
+    ]
+  },
+  {
+    name: '🍞 Milk & Bread French Toast',
+    time: '8 min', serves: 1,
+    keys: ['bread','milk','eggs'],
+    steps: [
+      'Whisk 1 egg with ¼ cup milk, pinch of sugar.',
+      'Dip bread slices in the egg-milk mixture.',
+      'Pan-fry on medium heat with a little butter, 2 mins per side.',
+      'Serve with jam or honey!'
+    ]
+  }
+];
+
+function renderRecipes() {
+  const container = document.getElementById('recipe-container');
+  const names = fridge.map(i => i.name.toLowerCase());
+  const urgent = fridge.filter(i => i.days <= 3).map(i => i.name.toLowerCase());
+
+  if (!fridge.length) {
+    container.innerHTML = '<div class="no-recipe"><div class="big">🧊</div>Add items to your fridge first!</div>';
+    return;
+  }
+
+  const matched = RECIPES
+    .map(r => ({
+      ...r,
+      score: r.keys.filter(k => names.some(n => n.includes(k))).length,
+      urgent: r.keys.filter(k => urgent.some(n => n.includes(k))).length
+    }))
+    .filter(r => r.score > 0)
+    .sort((a,b) => (b.urgent - a.urgent) || (b.score - a.score));
+
+  if (!matched.length) {
+    container.innerHTML = '<div class="no-recipe"><div class="big">🤔</div>No matching recipes yet.<br>Try adding more items like Spinach, Eggs, or Paneer!</div>';
+    return;
+  }
+
+  container.innerHTML = matched.slice(0, 3).map((r, idx) => {
+    const usedItems = r.keys.filter(k => names.some(n => n.includes(k)));
+    return `
+      <div class="recipe-card" style="margin-bottom:12px; animation: slideIn .3s ease ${idx*0.1}s both">
+        <h3>${r.name}</h3>
+        <div class="meta">
+          <span>⏱ ${r.time}</span>
+          <span>👤 Serves ${r.serves}</span>
+          ${r.urgent > 0 ? '<span style="color:#ef4444; font-weight:700;">🔴 Uses expiring items!</span>' : ''}
+        </div>
+        <div class="uses">Uses from your fridge: ${usedItems.join(', ')}</div>
+        <ol class="steps-list">
+          ${r.steps.map((s,i) => `<li><span class="step-num">${i+1}</span><span>${s}</span></li>`).join('')}
+        </ol>
+        <button class="btn-cook" onclick="markCooked()">✅ I Cooked This!</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function markCooked() {
+  document.getElementById('modal-overlay').classList.add('show');
+}
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════
+//  Reminder
+// ═══════════════════════════════════════════
+function renderNotifPreview() {
+  const time = document.getElementById('reminder-time').value || '18:30';
+  const urgent = fridge.filter(i => i.days <= 1);
+  const soon   = fridge.filter(i => i.days > 1 && i.days <= 3);
+
+  let msg = '';
+  if (urgent.length) msg += `🔴 Use today: ${urgent.map(i => i.emoji + i.name).join(', ')}<br>`;
+  if (soon.length)   msg += `🟡 Use soon: ${soon.map(i => i.emoji + i.name).join(', ')}<br>`;
+  if (!msg) msg = '🟢 All fresh! No urgent items right now.<br>';
+
+  const recipe = RECIPES.find(r => r.keys.some(k =>
+    fridge.some(f => f.name.toLowerCase().includes(k) && f.days <= 3)
+  ));
+  if (recipe) msg += `💡 Try: <strong>${recipe.name}</strong> (${recipe.time})`;
+
+  document.getElementById('notif-preview').innerHTML = `
+    <strong>🥬 FridgeFirst – ${time} Reminder</strong><br><br>${msg}
+  `;
+}
+
+function saveReminder() {
+  const time = document.getElementById('reminder-time').value;
+  const alert = document.getElementById('reminder-alert');
+  alert.textContent = `✅ Reminder saved! You'll be nudged daily at ${time}.`;
+  alert.className = 'alert-box success show';
+  renderNotifPreview();
+  setTimeout(() => alert.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════════════
+//  Boot
+// ═══════════════════════════════════════════
+updateStats();
+</script>
+</body>
+</html>
